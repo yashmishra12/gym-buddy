@@ -6,7 +6,7 @@ A single-file workout logging app. All your data lives in **your own private Git
 
 ## How it works
 
-- The whole app is one self-contained `index.html`.
+- The app is one self-contained `index.html`, plus a `demos/` folder of short form-check clips for a few lifts.
 - Workout data is kept in the browser's `localStorage` and synced to a `data.json` file at the root of a private GitHub repo you control.
 - The sync uses the GitHub Contents API directly from the browser. There is no backend.
 - Your personal access token is stored only in your browser. The app strips it out of anything it writes to the repo.
@@ -40,6 +40,7 @@ A single-file workout logging app. All your data lives in **your own private Git
 ## Tech
 
 - Vanilla HTML/JS/CSS in one file. No build step, no dependencies.
+- `demos/*.mp4` are lazy-loaded (only fetched once a card scrolls near the viewport) and paused when off-screen.
 - Hosted via GitHub Pages straight from `main`.
 
 ## Troubleshooting

@@ -52,6 +52,15 @@
       radial-gradient(120% 120% at 30% 20%,#262b34,#1a1d24);
     border:1px solid var(--line);border-radius:12px;position:relative;overflow:hidden}
   .fig canvas{position:absolute;inset:0;width:100%;height:100%}
+  .fig video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 42%}
+  .fig.vid{flex:0 0 104px;height:158px;cursor:pointer}
+  .fig.vid .tag{z-index:2;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+  .fig .grow{position:absolute;right:6px;bottom:5px;z-index:2;font-size:13px;line-height:1;color:#fff;
+    background:rgba(0,0,0,.5);border-radius:7px;padding:4px 5px;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+  #vidsheet{position:fixed;inset:0;z-index:80;display:none;background:rgba(0,0,0,.88);align-items:center;justify-content:center}
+  #vidsheet .vs{width:100%;max-width:440px;padding:14px 14px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+  #vidsheet video{width:100%;max-height:72vh;border-radius:14px;background:#000;display:block}
+  #vidsheet h4{margin:0;font-size:15px;font-weight:750;text-align:center;color:var(--ink)}
   .fig .tag{position:absolute;left:8px;top:7px;font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
   .cinfo{flex:1;min-width:0}
   .cinfo h3{margin:2px 0 4px;font-size:16px;font-weight:750;line-height:1.15}
@@ -59,7 +68,7 @@
     font-size:10.5px;letter-spacing:.04em;padding:3px 8px;border-radius:99px;margin:0 5px 5px 0}
   .reps{font-weight:800;color:var(--amber);font-variant-numeric:tabular-nums}
   .cue{color:var(--muted);font-size:12.5px;line-height:1.45;padding:2px 14px 0}
-  .demo{display:inline-flex;align-items:center;gap:5px;color:var(--teal);font-size:12px;font-weight:650;text-decoration:none;padding:8px 14px 2px}
+  .demo{display:inline-flex;align-items:center;gap:5px;color:var(--teal);font-size:12px;font-weight:650;text-decoration:none;padding:8px 14px 2px;background:transparent;border:0;font-family:inherit;cursor:pointer}
   .demo:active{opacity:.7}
   .notes-toggle{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:12px;font-weight:650;background:transparent;border:0;cursor:pointer;padding:9px 14px 2px;width:100%;text-align:left}
   .notes-toggle .car{display:inline-block;transition:.15s;font-size:10px}
@@ -218,7 +227,7 @@
 <div id="storewarn" class="storewarn" style="display:none"></div>
 <div class="wrap" id="content"></div>
 
-<div class="footnote">Animations show the movement pattern, not perfect form — tap “Watch demo” on any exercise for a real video. Form first, weight second.</div>
+<div class="footnote">Exercises marked FORM have a real video — tap it to watch full-size. Elsewhere the animation only shows the movement pattern, not perfect form; tap “Watch demo” for a real one. Form first, weight second.</div>
 
 <!-- rest timer bar -->
 <div id="restbar"><div class="inner">
@@ -285,6 +294,13 @@
 <!-- body measurements sheet -->
 <div id="measuresheet"><div class="s" id="measurebody"></div></div>
 
+<!-- full-size form video player -->
+<div id="vidsheet"><div class="vs">
+  <h4 id="vidtitle"></h4>
+  <video id="vidplayer" playsinline controls loop preload="none"></video>
+  <button class="closebtn" id="closevid" style="margin-top:0">Done</button>
+</div></div>
+
 <script>
 /* ---------------- data ---------------- */
 const DAYS = [
@@ -300,7 +316,7 @@ const yt = q => 'https://www.youtube.com/results?search_query='+encodeURICompone
 
 const PLAN = {
   mon:{type:'strength',title:'Strength A — Full Body',est:'~45 min',ex:[
-    {id:'a1',name:'Smith Machine Bench Press',sets:3,reps:'10',rest:120,equip:'Smith machine · flat bench',pat:'bench',start:9.0718,
+    {id:'a1',name:'Smith Machine Bench Press',sets:3,reps:'8',rest:120,equip:'Smith machine · flat bench',pat:'bench',start:9.0718,vid:'smith-flat-bench',
       cue:'Flat bench centred under the bar, feet planted. Grip a bit wider than your shoulders. Lower the bar to mid-chest with your elbows at about 45\u00b0 \u2014 not flared straight out \u2014 then press it back up. Set the safety stops just below chest height before your first rep.',q:'smith machine bench press form'},
     {id:'a2',name:'Leg Press',sets:3,reps:'12',rest:120,equip:'Leg press machine',pat:'legpress',start:31.751,
       cue:'Feet shoulder-width on the platform, back flat against the pad. Push the platform away until your legs are almost straight (don\u2019t lock), then bend your knees to bring it back under control.',q:'horizontal leg press machine how to'},
@@ -320,21 +336,21 @@ const PLAN = {
       cue:'Seated, backrest upright, weights at shoulders. Press overhead, lower with control.',q:'seated dumbbell shoulder press'},
     {id:'b4',name:'Lat Pulldown',sets:3,reps:'12',rest:120,equip:'Cable · high pulley',pat:'pulldown',
       cue:'Pull the bar to your upper chest, leading with elbows, squeeze, control back up.',q:'lat pulldown form'},
-    {id:'b6',name:'Smith Machine Close-Grip Bench Press',sets:3,reps:'10',rest:120,equip:'Smith machine · flat bench',pat:'bench',start:4.5359,
+    {id:'b6',name:'Smith Machine Close-Grip Bench Press',sets:3,reps:'10',rest:120,equip:'Smith machine · flat bench',pat:'bench',start:4.5359,vid:'close-grip-bench',vstart:2.1,
       cue:'Same setup as a normal bench press, but grip the bar about shoulder-width \u2014 hands just inside where you\u2019d normally hold it. Keep your elbows tucked close to your ribs on the way down. This is still a chest press, it just makes the triceps do a much bigger share of the work. Go lighter than your flat bench.',q:'close grip bench press form'},
     {id:'b5',name:'Pallof Press',sets:3,reps:'10 / side',rest:60,equip:'Cable · chest height',pat:'pallof',
       cue:'Side-on to the cable, handle at chest. Press straight out and resist the twist. Slow.',q:'pallof press'},
   ]},
   sat:{type:'strength',title:'Strength C — Full Body',est:'~50 min',ex:[
-    {id:'c1',name:'Smith Machine Deadlift',sets:3,reps:'8–10',rest:120,equip:'Smith machine',pat:'smithdl',
+    {id:'c1',name:'Smith Machine Deadlift',sets:3,reps:'8–10',rest:120,equip:'Smith machine',pat:'smithdl',vid:'smith-rdl',
       cue:'Bar on the rails over mid-foot. Flat back, push your hips back and slide the bar down your legs to mid-shin, then drive hips forward to stand tall. Keep a soft knee.',q:'smith machine romanian deadlift form'},
-    {id:'c2',name:'Smith Machine Incline Bench Press',sets:3,reps:'10',rest:120,equip:'Smith machine · incline bench',pat:'incline',
+    {id:'c2',name:'Smith Machine Incline Bench Press',sets:3,reps:'10',rest:120,equip:'Smith machine · incline bench',pat:'incline',vid:'smith-incline-bench',
       cue:'Set an incline bench under the bar. Lower the bar to your upper chest, elbows ~45°, then press straight up. Twist to rack at the end.',q:'smith machine incline bench press'},
-    {id:'c3',name:'Smith Machine Row',sets:3,reps:'10',rest:120,equip:'Smith machine',pat:'smithrow',
+    {id:'c3',name:'Smith Machine Row',sets:3,reps:'10',rest:120,equip:'Smith machine',pat:'smithrow',vid:'smith-row',
       cue:'Hinge forward to ~45°, flat back, bar hanging. Pull the bar to your lower ribs, squeeze your shoulder blades, lower under control.',q:'smith machine bent over row form'},
-    {id:'c4',name:'Smith Machine Shoulder Press',sets:3,reps:'10',rest:120,equip:'Smith machine',pat:'smithpress',
+    {id:'c4',name:'Smith Machine Shoulder Press',sets:3,reps:'8',rest:120,equip:'Smith machine',pat:'smithpress',vid:'smith-shoulder-press',
       cue:'Bar set at shoulder height, grip just outside your shoulders. Press straight overhead until your arms extend, then lower under control to the top of your chest. Keep your ribs down, don\u2019t arch.',q:'smith machine shoulder press form'},
-    {id:'c5',name:'Dumbbell Lateral Raise',sets:3,reps:'15',rest:60,equip:'Dumbbells',pat:'press',start:2.2680,
+    {id:'c5',name:'Dumbbell Lateral Raise',sets:3,reps:'10',rest:60,equip:'Dumbbells',pat:'press',start:2.2680,vid:'lateral-raise',
       cue:'Stand tall, a light dumbbell in each hand, slight bend in the elbows. Raise your arms out to the sides until they reach shoulder height \u2014 no higher \u2014 then lower slowly. Go much lighter than feels right: if you\u2019re swinging or shrugging to get them up, drop the weight.',q:'dumbbell lateral raise form'},
   ]},
   tue:{type:'cardio',title:'Steady-State Cardio',mode:'steady',intensity:'Easy · talk test',hr:[.67,.75],
@@ -774,6 +790,63 @@ function drawFigure(ctx,W,H,pat,P,tr){
   if(pat.prop)drawProp(ctx,tr,pat.prop,P);
 }
 
+/* form-video registry — real clips replace the stick figure where we have one */
+const VID_DIR='demos/';
+let vidObserver=null;
+function playSoftly(el){const pr=el.play();if(pr&&pr.catch)pr.catch(()=>{});}
+// coming back to the app (or unlocking the phone) shouldn't leave the tiles frozen on their poster
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState!=='visible')return;
+  document.querySelectorAll('.fig video').forEach(v=>{
+    if(!v.paused)return;
+    const r=v.getBoundingClientRect();
+    if(r.bottom>0&&r.top<innerHeight)playSoftly(v);
+  });
+});
+function figMarkup(e){
+  if(!e.vid)return '<div class="fig"><span class="tag">demo</span><canvas></canvas></div>';
+  return '<div class="fig vid" data-vid="'+e.vid+'" data-name="'+esc(e.name)+'">'+
+    '<span class="tag">form</span>'+
+    '<video muted loop playsinline autoplay preload="none" data-start="'+(e.vstart||0)+'" poster="'+VID_DIR+e.vid+'.jpg" data-src="'+VID_DIR+e.vid+'.mp4"></video>'+
+    '<span class="grow">⤢</span></div>';
+}
+// only fetch a clip once its card is near the viewport, and pause it when it scrolls away
+function watchFigVid(fig){
+  const v=fig.querySelector('video');
+  fig.onclick=()=>openVid(fig.dataset.vid,fig.dataset.name);
+  // some clips open on b-roll — keep the tile looping over the lift itself
+  const start=parseFloat(v.dataset.start)||0;
+  if(start>0){
+    v.addEventListener('loadedmetadata',()=>{v.currentTime=start;});
+    v.addEventListener('timeupdate',()=>{if(v.currentTime<start-0.3)v.currentTime=start;});
+  }
+  if(!vidObserver){
+    vidObserver=new IntersectionObserver(es=>es.forEach(en=>{
+      const el=en.target;
+      if(en.isIntersecting){
+        if(!el.src&&el.dataset.src)el.src=el.dataset.src;
+        playSoftly(el);
+      }else if(!el.paused)el.pause();
+    }),{rootMargin:'200px 0px'});
+  }
+  vidObserver.observe(v);
+}
+function registerCardFig(card,e){
+  if(e.vid)watchFigVid(card.querySelector('.fig'));
+  else registerFig(card.querySelector('canvas'),e.pat);
+}
+const vidsheet=document.getElementById('vidsheet'),vidplayer=document.getElementById('vidplayer');
+function openVid(name,title){
+  document.getElementById('vidtitle').textContent=title||'';
+  vidplayer.src=VID_DIR+name+'.mp4';
+  vidplayer.poster=VID_DIR+name+'.jpg';
+  vidsheet.style.display='flex';
+  const pr=vidplayer.play();if(pr&&pr.catch)pr.catch(()=>{});
+}
+function closeVid(){vidsheet.style.display='none';vidplayer.pause();vidplayer.removeAttribute('src');vidplayer.load();}
+vidsheet.onclick=ev=>{if(ev.target===vidsheet)closeVid();};
+document.getElementById('closevid').onclick=closeVid;
+
 /* animation registry */
 let figs=[]; // {ctx,W,H,pat,tr}
 function registerFig(canvas,patName){
@@ -835,6 +908,7 @@ function _render(){
   stopActiveCardio();
   if(runTimer){clearInterval(runTimer);runTimer=null;}
   figs=[]; // reset animations
+  if(vidObserver){vidObserver.disconnect();vidObserver=null;}
   // day tabs
   const dd=document.getElementById('days');dd.innerHTML='';
   DAYS.forEach(d=>{
@@ -889,7 +963,7 @@ function renderStrength(plan){
     const card=document.createElement('div');card.className='card';
     card.innerHTML=`
       <div class="ctop">
-        <div class="fig"><span class="tag">demo</span><canvas></canvas></div>
+        ${figMarkup(e)}
         <div class="cinfo">
           <h3>${e.name}</h3>
           <span class="chip">${e.equip}</span>
@@ -897,12 +971,14 @@ function renderStrength(plan){
         </div>
       </div>
       <div class="cue">${e.cue}</div>
-      <a class="demo" target="_blank" rel="noopener" href="${yt(e.q+' tutorial')}">▶ Watch demo</a>
+      ${e.vid?`<button class="demo" data-playvid="${e.vid}">▶ Play form video</button>`:`<a class="demo" target="_blank" rel="noopener" href="${yt(e.q+' tutorial')}">▶ Watch demo</a>`}
       <button class="notes-toggle"><span class="car">▸</span> Setup notes${getNote(e.name)?'<span class="ndot"></span>':''}</button>
       <div class="notes-box"><textarea placeholder="Seat height, pin position, incline, resistance…">${esc(getNote(e.name))}</textarea></div>
       <div class="sets" data-ex="${e.id}"></div>`;
     content.appendChild(card);
-    registerFig(card.querySelector('canvas'),e.pat);
+    registerCardFig(card,e);
+    const playBtn=card.querySelector('[data-playvid]');
+    if(playBtn)playBtn.onclick=()=>openVid(e.vid,e.name);
 
     // setup notes: collapsible, free-text, saved per exercise name
     wireNotesToggle(card.querySelector('.notes-toggle'),card.querySelector('.notes-box'),e.name);
@@ -1364,7 +1440,8 @@ function openMeasures(){
     const lv=latest&&latest[k]!=null?latest[k]:null;
     const fv=first&&first[k]!=null?first[k]:null;
     const delta=(lv!=null&&fv!=null)?lv-fv:null;
-    return `<div><span>${label}</span><b>${lv!=null?lv.toFixed(2)+' in':'–'}</b>${delta!=null?`<div style="font-size:10px;margin-top:2px;color:${delta<=0?'var(--teal)':'var(--bad)'}">${delta>0?'+':''}${delta.toFixed(2)}</div>`:''}</div>`;
+    const good=k==='arm'?delta>=0:delta<=0;  // arm: growth is the goal; the rest, smaller is better
+    return `<div><span>${label}</span><b>${lv!=null?lv.toFixed(2)+' in':'–'}</b>${delta!=null?`<div style="font-size:10px;margin-top:2px;color:${good?'var(--teal)':'var(--bad)'}">${delta>0?'+':''}${delta.toFixed(2)}</div>`:''}</div>`;
   }).join('');
   const inputRows=MEASURES.map(([k,label])=>{
     const val=latest&&latest[k]!=null?latest[k]:'';
