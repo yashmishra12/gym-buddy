@@ -91,6 +91,14 @@
   .wbox .u{color:var(--muted);font-size:12px;padding-right:4px}
   .wbox .wlog{margin-left:4px;border:0;background:var(--amber);color:#241400;font-weight:800;font-size:11px;letter-spacing:.03em;border-radius:9px;padding:8px 11px;cursor:pointer}
   .wbox .wlog:active{transform:scale(.93)}
+  /* "ready to go up" flag — tick it once a lift (or machine setting) feels easy */
+  .upbtn{display:flex;align-items:center;gap:9px;width:calc(100% - 28px);margin:0 14px 12px;padding:10px 12px;border:1px dashed var(--line);border-radius:12px;
+    background:transparent;color:var(--muted);font-family:inherit;font-size:12px;font-weight:700;text-align:left;cursor:pointer}
+  .upbtn .bx{flex:0 0 18px;width:18px;height:18px;border-radius:5px;border:1.5px solid var(--muted);display:grid;place-items:center;font-size:12px;line-height:1}
+  .upbtn.on{border-style:solid;border-color:var(--amber-d);background:rgba(255,178,74,.1);color:var(--amber)}
+  .upbtn.on .bx{background:var(--amber);border-color:var(--amber);color:#241400}
+  .upbtn:active{transform:scale(.99)}
+  .chip.up{color:var(--amber);border-color:var(--amber-d);font-weight:800}
   .cgrowth{display:flex;align-items:center;gap:10px;padding:11px 14px;border-top:1px solid var(--line)}
   .cgrowth .mini{flex:0 0 96px;width:96px;height:30px;background:var(--panel2);border:1px solid var(--line);border-radius:8px}
   .cgrowth .ginfo{flex:1;min-width:0;font-size:11.5px;color:var(--muted);line-height:1.45}
@@ -215,7 +223,7 @@
 
 <header>
   <div class="brand">
-    <div class="logo"><b>REP<span>·</span>BOARD</b><small id="goaltag">74→69 kg</small></div>
+    <div class="logo"><b>REP<span>·</span>BOARD</b><small id="goaltag">78.6→69 kg</small></div>
     <div style="display:flex;gap:8px">
       <button class="iconbtn" id="hamburger" aria-label="Body measurements">☰</button>
       <button class="iconbtn" id="gear" aria-label="Settings">⚙</button>
@@ -258,7 +266,7 @@
     <div class="stepper" id="bwunitseg"><button class="useg" data-u="kg">kg</button><button class="useg" data-u="lb">lb</button></div>
   </div>
   <div class="srow">
-    <div class="lab">Run distance<small>Daily run logging</small></div>
+    <div class="lab">Distance<small>Treadmill & cross trainer</small></div>
     <div class="stepper" id="distunitseg"><button class="useg" data-u="mi">mi</button><button class="useg" data-u="km">km</button></div>
   </div>
   <div class="srow">
@@ -334,7 +342,7 @@ const PLAN = {
       cue:'Bar on upper back, feet slightly forward. Twist to unrack, squat, drive up. Set safety stops below your bottom.',q:'smith machine squat for beginners'},
     {id:'b3',name:'Dumbbell Shoulder Press',sets:3,reps:'10',rest:120,equip:'Bench · Dumbbells',pat:'press',
       cue:'Seated, backrest upright, weights at shoulders. Press overhead, lower with control.',q:'seated dumbbell shoulder press'},
-    {id:'b4',name:'Lat Pulldown',sets:3,reps:'12',rest:120,equip:'Cable · high pulley',pat:'pulldown',
+    {id:'b4',name:'Lat Pulldown',sets:3,reps:'10',rest:120,equip:'Cable · high pulley',pat:'pulldown',
       cue:'Pull the bar to your upper chest, leading with elbows, squeeze, control back up.',q:'lat pulldown form'},
     {id:'b6',name:'Smith Machine Close-Grip Bench Press',sets:3,reps:'10',rest:120,equip:'Smith machine · flat bench',pat:'bench',start:4.5359,vid:'close-grip-bench',vstart:2.1,
       cue:'Same setup as a normal bench press, but grip the bar about shoulder-width \u2014 hands just inside where you\u2019d normally hold it. Keep your elbows tucked close to your ribs on the way down. This is still a chest press, it just makes the triceps do a much bigger share of the work. Go lighter than your flat bench.',q:'close grip bench press form'},
@@ -371,10 +379,10 @@ const PLAN = {
 // cardio exercises — same shape of content as a strength exercise, plus the
 // metric worth tracking on each machine (unit label; dist uses your distance setting)
 const CARDIO_EX={
-  cross:{name:'Cross Trainer',equip:'Elliptical',pat:'cross',unit:'strides',
+  cross:{name:'Cross Trainer',equip:'Elliptical',pat:'cross',dist:true,
     cue:'Stand tall, light grip on the handles, push through the whole foot and let the arms work too. Resistance high enough that you’re not just spinning — but low enough to keep talking.',
     setup:'Resistance / incline level…',q:'elliptical cross trainer proper form'},
-  row:{name:'Rowing Machine',equip:'Rower',pat:'row',unit:'pulls',
+  row:{name:'Rowing Machine',equip:'Rower',pat:'row',unit:'meters',
     cue:'Drive legs → back → arms, recover arms → back → legs. The legs do ~60% of the work; don’t yank with the arms. Long, smooth strokes at about 20–24 a minute beat short frantic ones.',
     setup:'Damper / resistance setting…',q:'rowing machine technique for beginners'},
   stairs:{name:'Stair Climber',equip:'Stair mill',pat:'stairs',unit:'floors',
@@ -443,8 +451,8 @@ function fmtBW(kg){const r=Math.round(bwToDisp(kg)*10)/10;return r%1?r.toFixed(1
 function hrMax(){return Math.round(208-0.7*(settings.age||30));}
 function hrBand(r){const m=hrMax();return Math.round(m*r[0])+'–'+Math.round(m*r[1]);}
 function bwHist(){return bwLog.slice().sort((a,b)=>a.d<b.d?-1:1);}
-// baseline is your first real weigh-in, not a hardcoded constant
-function bwStart(){const h=bwHist();return h.length?h[0].kg:BW_START;}
+// your real starting point — set by hand, since the weigh-in log began after you'd already started
+function bwStart(){return BW_START;}
 // streak helpers (dates kept in same UTC convention as todayStr)
 function parseD(s){const p=s.split('-');return new Date(Date.UTC(+p[0],+p[1]-1,+p[2]));}
 function ymd(dt){return dt.toISOString().slice(0,10);}
@@ -454,7 +462,13 @@ function weekDays(){const t=parseD(todayStr());const wd=(t.getUTCDay()+6)%7;cons
 function streakCount(){if(!workoutDays.length)return 0;const days=[...new Set(workoutDays)].sort();
   if(daysBetween(days[days.length-1],todayStr())>3)return 0;let s=1;
   for(let i=days.length-1;i>0;i--){if(daysBetween(days[i],days[i-1])<=3)s++;else break;}return s;}
-function markToday(){const d=todayStr();if(!workoutDays.includes(d)){workoutDays.push(d);sset('fb_wdays',workoutDays);refreshStreak();}}
+function markDate(d){if(!workoutDays.includes(d)){workoutDays.push(d);sset('fb_wdays',workoutDays);refreshStreak();}}
+function markToday(){markDate(todayStr());}
+// The calendar date (this week) of a plan day. Catching up on Wednesday's session
+// on Thursday should credit Wednesday, not Thursday. A day still ahead this week
+// can't be marked yet, so working ahead credits today instead.
+function planDate(dayKey){const d=weekDays()[DAYS.findIndex(x=>x.k===dayKey)],t=todayStr();return d&&d<=t?d:t;}
+function markPlanDay(dayKey){markDate(planDate(dayKey));}
 function toggleDay(d){const i=workoutDays.indexOf(d);if(i>=0)workoutDays.splice(i,1);else workoutDays.push(d);sset('fb_wdays',workoutDays);refreshStreak();}
 function toggleToday(){toggleDay(todayStr());}
 // the daily fixed-time treadmill test is just another cardio series
@@ -474,7 +488,7 @@ function migrateRunLog(rl){
   cardioHist[RUN_KEY]=mergeLog(cardioHist[RUN_KEY],rl.map(x=>({d:x.d,v:x.mi})));
   sset('fb_cardiohist',cardioHist);
 }
-// per-cardio-exercise metric history (pulls, floors, strides, distance…) — own key: fb_cardiohist
+// per-cardio-exercise metric history (meters, floors, distance…) — own key: fb_cardiohist
 let cardioHist={};        // exercise name -> [{d, v}]
 function cHistOf(n){return (cardioHist[n]||[]).slice().sort((a,b)=>a.d<b.d?-1:1);}
 function cLast(n){const h=cHistOf(n);return h.length?h[h.length-1].v:undefined;}
@@ -496,7 +510,24 @@ function histOf(name){return (exHist[name]||[]).slice().sort((a,b)=>a.d<b.d?-1:1
 function lastW(name){const h=histOf(name);return h.length?h[h.length-1].kg:undefined;}
 function firstW(name){const h=histOf(name);return h.length?h[0].kg:undefined;}
 function bestW(name){const h=histOf(name);return h.length?Math.max(...h.map(x=>x.kg)):undefined;}
-function logW(name,kg){const d=todayStr();const h=exHist[name]=exHist[name]||[];const e=h.find(x=>x.d===d);if(e)e.kg=kg;else h.push({d,kg});sset('fb_exhist',exHist);}
+function logW(name,kg){const d=todayStr();const h=exHist[name]=exHist[name]||[];const e=h.find(x=>x.d===d);if(e)e.kg=kg;else h.push({d,kg});sset('fb_exhist',exHist);
+  // logging a heavier weight than when you flagged it means you've gone up — clear the flag
+  const f=upFlags[name];if(f&&f.on&&f.kg!=null&&kg>f.kg+0.01)setUp(name,false);}
+// "ready to go up" flags — own key: fb_upgrade. {name:{on,t,kg}}; t lets sync keep the newest change
+let upFlags={};
+function isUp(name){return !!(upFlags[name]&&upFlags[name].on);}
+function setUp(name,on){upFlags[name]={on,t:Date.now(),kg:on?lastW(name):undefined};sset('fb_upgrade',upFlags);}
+function mergeFlags(a,b){const m=Object.assign({},b||{});for(const k in (a||{}))if(!m[k]||(a[k].t||0)>=(m[k].t||0))m[k]=a[k];return m;}
+// wires the checkbox row + the header chip on a card
+function wireUpgrade(card,name,onHint){
+  const btn=card.querySelector('.upbtn'),chip=card.querySelector('.chip.up');
+  const paint=()=>{const on=isUp(name);btn.classList.toggle('on',on);
+    btn.innerHTML=`<span class="bx">${on?'✓':''}</span>${on?'Ready to go up — '+onHint:'Feels easy — ready to go up'}`;
+    if(chip)chip.style.display=on?'':'none';};
+  btn.onclick=()=>{setUp(name,!isUp(name));buzz(15);paint();};
+  paint();
+  return paint;
+}
 function delW(name,d){if(exHist[name])exHist[name]=exHist[name].filter(x=>x.d!==d);sset('fb_exhist',exHist);}
 // setup notes (equipment settings, seat height, pin position, resistance, etc.)
 // keyed generically — by exercise name for strength cards, by machine key (e.g. 'row') for cardio
@@ -515,7 +546,7 @@ function wireNotesToggle(ntoggle,nbox,key,label){
 }
 
 let settings={rest:75,sound:true,age:30,units:'lb',bwUnits:'kg',distUnits:'mi',ghRepo:'',ghToken:''};
-const BW_START=75.3, BW_GOAL=69; // bodyweight baseline & goal (kg)
+const BW_START=78.6, BW_GOAL=69; // bodyweight starting point & goal (kg)
 let exHist={};             // name -> [{d:'YYYY-MM-DD', kg}] history
 let exNotes={};            // name -> free-text setup notes (own key: fb_exnotes)
 let bwLog=[];              // [{d, kg}]
@@ -968,15 +999,18 @@ function renderStrength(plan){
           <h3>${e.name}</h3>
           <span class="chip">${e.equip}</span>
           <span class="chip"><span class="reps">${e.sets} × ${e.reps}</span></span>
+          <span class="chip up">↑ Go up</span>
         </div>
       </div>
       <div class="cue">${e.cue}</div>
       ${e.vid?`<button class="demo" data-playvid="${e.vid}">▶ Play form video</button>`:`<a class="demo" target="_blank" rel="noopener" href="${yt(e.q+' tutorial')}">▶ Watch demo</a>`}
       <button class="notes-toggle"><span class="car">▸</span> Setup notes${getNote(e.name)?'<span class="ndot"></span>':''}</button>
       <div class="notes-box"><textarea placeholder="Seat height, pin position, incline, resistance…">${esc(getNote(e.name))}</textarea></div>
-      <div class="sets" data-ex="${e.id}"></div>`;
+      <div class="sets" data-ex="${e.id}"></div>
+      <button class="upbtn"></button>`;
     content.appendChild(card);
     registerCardFig(card,e);
+    const paintUp=wireUpgrade(card,e.name,'add weight next session');
     const playBtn=card.querySelector('[data-playvid]');
     if(playBtn)playBtn.onclick=()=>openVid(e.vid,e.name);
 
@@ -992,7 +1026,7 @@ function renderStrength(plan){
         const a=arr[e.id]=arr[e.id]||Array(e.sets).fill(false);
         a[i]=!a[i];b.classList.toggle('on',a[i]);
         sset(compKey(curDay),completion[curDay]);
-        if(a[i]){buzz(20); markToday(); if(i<e.sets-1) startRest(e.rest||settings.rest,'Rest · '+e.name);}
+        if(a[i]){buzz(20); markPlanDay(curDay); if(i<e.sets-1) startRest(e.rest||settings.rest,'Rest · '+e.name);}
         updateProgress(plan);refreshCardDone(card,e);
       };
       row.appendChild(b);
@@ -1006,7 +1040,7 @@ function renderStrength(plan){
       const fillV=lastV!=null?lastV:(e.start!=null?e.start:null);
       wb.innerHTML=`<div class="wbox"><label>${unit()}</label><input type="text" inputmode="decimal" placeholder="–" value="${fillV!=null?fmtW(fillV):''}"><button class="wlog">Log</button></div>`;
       const inp=wb.querySelector('input');
-      const commit=()=>{const v=parseFloat(inp.value);if(isNaN(v))return;logW(e.name,fromDisp(v));refreshGrowth(card,e);buzz(15);};
+      const commit=()=>{const v=parseFloat(inp.value);if(isNaN(v))return;logW(e.name,fromDisp(v));refreshGrowth(card,e);paintUp();buzz(15);};
       inp.onchange=commit; wb.querySelector('.wlog').onclick=commit;
       row.appendChild(wb);
     }
@@ -1107,6 +1141,7 @@ function cardioCard(plan,blocks,b){
         <span class="chip"><span class="reps">${isIvl?`${b.ivl.rounds} × ${secLabel(b.ivl.work)} / ${secLabel(b.ivl.rest)}`:`${b.min} min`}</span></span>
         <span class="chip">${isIvl?'Hard · 8/10':plan.intensity}</span>
         ${hrRange?`<span class="chip">♥ ${hrBand(hrRange)} bpm</span>`:''}
+        <span class="chip up">↑ Go up</span>
       </div>
     </div>
     <div class="cue">${cue}</div>
@@ -1123,9 +1158,11 @@ function cardioCard(plan,blocks,b){
       <div class="grow"></div>
       <div class="wbox"><label>${cUnit(ex)}</label><input class="cmetric" type="text" inputmode="decimal" placeholder="–" value="${lastV!=null?cNum(ex,cToDisp(ex,lastV)):''}"><button class="wlog">Log</button></div>
     </div>
+    <button class="upbtn"></button>
     <div class="cgrowth"><canvas class="mini"></canvas><div class="ginfo"></div><button class="hbtn">History ›</button></div>`;
   registerFig(card.querySelector('canvas'),ex.pat);
   wireNotesToggle(card.querySelector('.notes-toggle'),card.querySelector('.notes-box'),ex.name);
+  wireUpgrade(card,ex.name,'raise resistance or speed next time');
 
   const clock=card.querySelector('.ctclock'),phase=card.querySelector('.ctphase');
   const startBtn=card.querySelector('.cstart'),doneBtn=card.querySelector('.cdone'),resetBtn=card.querySelector('.creset');
@@ -1148,7 +1185,7 @@ function cardioCard(plan,blocks,b){
     card.classList.toggle('done',v);
     doneBtn.textContent=v?'✓ Done':'Mark done';
     doneBtn.classList.toggle('on',v);
-    if(v)markToday();
+    if(v)markPlanDay(curDay);
     updateCardioProgress(plan,blocks);
   }
   function finish(){finished=true;stopActiveCardio();endChime();setDone(true);paint();}
@@ -1499,7 +1536,7 @@ document.querySelectorAll('#bwunitseg .useg').forEach(b=>b.onclick=()=>{
 document.querySelectorAll('#distunitseg .useg').forEach(b=>b.onclick=()=>{
   settings.distUnits=b.dataset.u;sset('fb_set',settings);syncSettings();render();});
 // Backup / Restore
-function gatherData(){const {ghToken,ghRepo,...safe}=settings;return {app:'repboard',v:1,exHist,exNotes,bwLog,settings:safe,workoutDays,cardioHist,bodyMeasureLog};}
+function gatherData(){const {ghToken,ghRepo,...safe}=settings;return {app:'repboard',v:1,exHist,exNotes,bwLog,settings:safe,workoutDays,cardioHist,bodyMeasureLog,upFlags};}
 document.getElementById('expbtn').onclick=()=>{
   const data=JSON.stringify(gatherData());
   const bb=document.getElementById('backupbox');
@@ -1527,8 +1564,9 @@ document.getElementById('applyimport').onclick=()=>{
     if(d.cardioHist)cardioHist=d.cardioHist;
     migrateRunLog(d.runLog);
     if(d.bodyMeasureLog)bodyMeasureLog=d.bodyMeasureLog;
+    if(d.upFlags)upFlags=d.upFlags;
     sset('fb_exhist',exHist);sset('fb_exnotes',exNotes);sset('fb_bw',bwLog);sset('fb_set',settings);
-    sset('fb_wdays',workoutDays);sset('fb_cardiohist',cardioHist);sset('fb_measure',bodyMeasureLog);
+    sset('fb_wdays',workoutDays);sset('fb_cardiohist',cardioHist);sset('fb_measure',bodyMeasureLog);sset('fb_upgrade',upFlags);
     document.getElementById('storemode').textContent='Restored ✓';
     sheet.style.display='none';render();
   }catch(e){document.getElementById('storemode').textContent='Could not read that backup — check the text';}
@@ -1557,15 +1595,16 @@ function mergeData(local,remote){
     cardioHist:ch,
     bodyMeasureLog:mergeLog(local.bodyMeasureLog,remote.bodyMeasureLog),
     workoutDays:[...new Set([...(remote.workoutDays||[]),...(local.workoutDays||[])])].sort(),
+    upFlags:mergeFlags(local.upFlags,remote.upFlags),
     settings:Object.assign({},remote.settings||{},local.settings||{})};
 }
 function adoptData(d){
   if(d.exHist)exHist=d.exHist; if(d.exNotes)exNotes=d.exNotes; if(d.bwLog)bwLog=d.bwLog;
   if(d.cardioHist)cardioHist=d.cardioHist; if(d.bodyMeasureLog)bodyMeasureLog=d.bodyMeasureLog;
-  if(d.workoutDays)workoutDays=d.workoutDays;
+  if(d.workoutDays)workoutDays=d.workoutDays; if(d.upFlags)upFlags=d.upFlags;
   if(d.settings){const tok=settings.ghToken,rep=settings.ghRepo;settings=Object.assign(settings,d.settings);settings.ghToken=tok;settings.ghRepo=rep;}
   sset('fb_exhist',exHist);sset('fb_exnotes',exNotes);sset('fb_bw',bwLog);sset('fb_wdays',workoutDays);sset('fb_set',settings);
-  sset('fb_cardiohist',cardioHist);sset('fb_measure',bodyMeasureLog);
+  sset('fb_cardiohist',cardioHist);sset('fb_measure',bodyMeasureLog);sset('fb_upgrade',upFlags);
 }
 async function syncToGitHub(){
   const repo=settings.ghRepo, token=settings.ghToken, stat=document.getElementById('ghstatus');
@@ -1610,6 +1649,7 @@ async function boot(){
   const oldRuns=await sget('fb_runs');            // must come AFTER cardioHist loads
   if(oldRuns&&oldRuns.length){migrateRunLog(oldRuns);sset('fb_runs',[]);}   // retire the key
   const ml=await sget('fb_measure');if(ml&&ml.length)bodyMeasureLog=ml;
+  const uf=await sget('fb_upgrade');if(uf)upFlags=uf;
   // remove any future-dated entries left by the earlier UTC date bug
   workoutDays=workoutDays.filter(x=>parseD(x)<=parseD(todayStr()));
   // pull + merge from GitHub BEFORE seeding, so a fresh device adopts real history
